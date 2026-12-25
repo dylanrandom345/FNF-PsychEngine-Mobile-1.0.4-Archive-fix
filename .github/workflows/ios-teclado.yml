@@ -1,0 +1,60 @@
+name: iOS con teclado
+
+on: workflow_dispatch
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@master
+        with:
+          haxe-version: 4.3.6
+
+      - name: Instalar librerias del proyecto
+        run: sh ./setup/unix.sh
+
+      - name: Cambiar Lime por una version con SDL mas nuevo
+        run: |
+          git clone --recursive --depth 1 --shallow-submodules --branch 8.2.2 https://github.com/openfl/lime "$HOME/lime-teclado"
+          haxelib dev lime "$HOME/lime-teclado"
+          haxelib install format --quiet
+          haxelib install hxp --quiet
+
+      - name: Compilar Lime para iOS
+        run: |
+          haxelib run lime rebuild tools
+          haxelib run lime rebuild ios
+
+      - name: Compilar el juego
+        run: haxelib run lime build ios -final -nosign
+
+      - name: Comprobar soporte de teclado
+        run: |
+          BIN=export/release/ios/build/Release-iphoneos/PsychEngine.app/PsychEngine
+          if grep -a -q GCKeyboard "$BIN"; then
+            echo "OK: el binario incluye GCKeyboard"
+          else
+            echo "ERROR: el binario NO incluye GCKeyboard"
+            exit 1
+          fi
+
+      - name: Crear IPA
+        run: |
+          brew install ldid
+          cd export/release/ios/build/Release-iphoneos/PsychEngine.app
+          ldid -S../../../PsychEngine/PsychEngine.entitlements PsychEngine
+          cd ..
+          mkdir Payload
+          mv PsychEngine.app Payload
+          zip -qr PsychEngine.ipa Payload
+
+      - name: Subir IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PsychEngine-iOS-teclado
+          path: export/release/ios/build/Release-iphoneos/PsychEngine.ipa
+          if-no-files-found: error
