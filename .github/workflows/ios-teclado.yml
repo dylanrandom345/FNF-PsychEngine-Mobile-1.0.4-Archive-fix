@@ -24,6 +24,12 @@ jobs:
           haxelib install format --quiet
           haxelib install hxp --quiet
 
+      - name: Parchear librerias antiguas para Xcode nuevo
+        run: |
+          cd "$HOME/lime-teclado/project/lib"
+          find . -name pngpriv.h -exec sed -i '' 's/<fp\.h>/<math.h>/' {} +
+          find . -name zutil.h -exec sed -i '' 's/defined(MACOS) || defined(TARGET_OS_MAC)/defined(MACOS)/' {} +
+
       - name: Compilar Lime para iOS
         run: |
           haxelib run lime rebuild tools
