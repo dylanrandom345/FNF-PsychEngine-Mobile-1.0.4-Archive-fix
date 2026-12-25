@@ -35,6 +35,9 @@ jobs:
           haxelib run lime rebuild tools
           haxelib run lime rebuild ios
 
+      - name: Quitar vsync (solo existia en el Lime anterior)
+        run: sed -i '' 's/[A-Za-z.]*window\.vsync = ClientPrefs\.data\.vsync;/{}/' source/Main.hx source/options/VisualsSettingsSubState.hx
+
       - name: Compilar el juego
         run: haxelib run lime build ios -final -nosign
 
