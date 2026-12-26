@@ -46,6 +46,13 @@ jobs:
       - name: Quitar vsync (solo existia en el Lime anterior)
         run: sed -i '' 's/[A-Za-z.]*window\.vsync = ClientPrefs\.data\.vsync;/{}/' source/Main.hx source/options/VisualsSettingsSubState.hx
 
+      - name: Arreglar contador de FPS
+        run: |
+          F=source/debug/FPSCounter.hx
+          perl -pi -e 's/"_sans"/(openfl.utils.Assets.exists("assets\/fonts\/vcr.ttf") ? openfl.utils.Assets.getFont("assets\/fonts\/vcr.ttf").fontName : "_sans")/' $F
+          perl -pi -e 's/x = FlxG\.game\.x \+ X;/x = FlxG.game.x + X + 20;/; s/y = FlxG\.game\.y \+ Y;/y = FlxG.game.y + Y + 8;/' $F
+          grep -n 'vcr.ttf' $F
+
       - name: Compilar el juego
         run: haxelib run lime build ios -final -nosign -DofficialBuild
 
@@ -64,6 +71,9 @@ jobs:
           cd export/release/ios/build/Release-iphoneos
           plutil -replace UIFileSharingEnabled -bool YES PsychEngine.app/Info.plist
           plutil -replace LSSupportsOpeningDocumentsInPlace -bool YES PsychEngine.app/Info.plist
+          plutil -remove UILaunchStoryboardName PsychEngine.app/Info.plist || true
+          plutil -replace UILaunchScreen -json '{}' PsychEngine.app/Info.plist
+          plutil -replace UIRequiresFullScreen -bool NO PsychEngine.app/Info.plist
           du -sh PsychEngine.app PsychEngine.app/assets/assets/*
           mkdir Payload
           mv PsychEngine.app Payload
