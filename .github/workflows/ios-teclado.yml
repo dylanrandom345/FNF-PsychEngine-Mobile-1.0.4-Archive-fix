@@ -50,17 +50,13 @@ jobs:
             echo "ERROR: el binario NO incluye GCKeyboard"
             exit 1
           fi
-
       - name: Crear IPA
         run: |
-          brew install ldid
-          cd export/release/ios/build/Release-iphoneos/PsychEngine.app
-          ldid -S../../../PsychEngine/PsychEngine.entitlements PsychEngine
-          cd ..
+          cd export/release/ios/build/Release-iphoneos
           mkdir Payload
           mv PsychEngine.app Payload
           zip -qr PsychEngine.ipa Payload
-
+     
       - name: Subir IPA
         uses: actions/upload-artifact@v4
         with:
