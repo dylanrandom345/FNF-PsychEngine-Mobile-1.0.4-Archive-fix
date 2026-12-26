@@ -9,6 +9,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Comprobar que estan los assets
+        run: |
+          du -sh assets assets/* || true
+          if [ ! -d assets/base_game ] || [ ! -d assets/shared ]; then
+            echo "ERROR: faltan carpetas de assets en el repositorio"
+            exit 1
+          fi
+
       - name: Setup Haxe
         uses: krdlab/setup-haxe@master
         with:
@@ -39,7 +47,7 @@ jobs:
         run: sed -i '' 's/[A-Za-z.]*window\.vsync = ClientPrefs\.data\.vsync;/{}/' source/Main.hx source/options/VisualsSettingsSubState.hx
 
       - name: Compilar el juego
-        run: haxelib run lime build ios -final -nosign
+        run: haxelib run lime build ios -final -nosign -DofficialBuild
 
       - name: Comprobar soporte de teclado
         run: |
@@ -50,13 +58,17 @@ jobs:
             echo "ERROR: el binario NO incluye GCKeyboard"
             exit 1
           fi
+
       - name: Crear IPA
         run: |
           cd export/release/ios/build/Release-iphoneos
+          plutil -replace UIFileSharingEnabled -bool YES PsychEngine.app/Info.plist
+          plutil -replace LSSupportsOpeningDocumentsInPlace -bool YES PsychEngine.app/Info.plist
+          du -sh PsychEngine.app PsychEngine.app/assets/assets/*
           mkdir Payload
           mv PsychEngine.app Payload
           zip -qr PsychEngine.ipa Payload
-     
+
       - name: Subir IPA
         uses: actions/upload-artifact@v4
         with:
